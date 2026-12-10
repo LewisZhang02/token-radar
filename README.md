@@ -24,27 +24,35 @@ dashboard dataset, the static dashboard and `/output/dossier.json`.
   yet are off the watchlist are flagged *parent-linked* (the one invisible
   condition — a recorded parent protocol — must have failed) and carry a
   stated odds haircut.
-- **Implied value.** `log mcap = a + b·log TVL + meta-group offset + category
-  offset + g·clamp(7d growth) + 0.05·log-age maturity prior`, fitted on the
-  snapshot's own 128 tokenized peers. The Huber-robust size curve captures the
-  snapshot's central fact: mcap/TVL multiples fall steeply as TVL grows. The
-  growth coefficient is fitted negative — a 7-day TVL spike inflates the
-  multiple's denominator before token value follows, so hot weeks are corrected
-  down rather than extrapolated. Offsets are shrunk toward zero and capped.
-  Variants are selected by deterministic 5-fold cross-validation on held-out
-  peers (within 0.01 log-RMSE of the best, the variant pricing growth and
-  maturity is preferred; both terms are bounded); the dashboard prints the full
-  table next to the flat 0.25×TVL starter model, plus 10–90% prediction
-  intervals from held-out residuals.
-- **Launch odds.** A logistic model of "records a token" over all 758
-  protocols (size, age, shrunk category token rate, chains, growth), also
-  selected by held-out AUC. It is a peer-record rate, not a launch forecast.
+- **Implied value.** `log mcap = a + b·log TVL + meta-group offset +
+  g·clamp(7d growth) + 0.05·log-age maturity prior + d·(log-age × size)`,
+  fitted on the snapshot's own 128 tokenized peers. The Huber-robust size
+  curve captures the snapshot's central fact: mcap/TVL multiples fall steeply
+  as TVL grows. The growth coefficient is fitted negative — a 7-day TVL spike
+  inflates the multiple's denominator before token value follows, so hot weeks
+  are corrected down rather than extrapolated. Offsets are shrunk toward zero
+  and capped. Terms are selected by **two held-out tests**: a candidate term
+  is kept only if it improves deterministic 5-fold CV log-RMSE and worsens
+  neither walk-forward split (train on peers listed by 2022 / mid-2024, test
+  on newer ones). The TVL×age interaction passes (median miss ×3.37 CV /
+  ×3.08 walk-forward vs ×5.11 / ×5.24 for the flat 0.25×TVL starter); a
+  hash-noise placebo and a quadratic size term fail the same rule and are
+  dropped, with the table printed on the dashboard. Rank ranges come from 200
+  seeded peer-bootstrap refits (p10–p90 whiskers on the board).
+- **Launch odds.** A logistic model of "records a token" over the 525
+  candidate protocols (the six non-candidate categories excluded from
+  training), with category rates computed inside each training fold so no
+  held-out label leaks. v2 adds size/age curvature and three snapshot rule
+  flags (held-out AUC 0.81, Brier 0.18; calibration bins printed). It is a
+  peer-record rate, not a launch forecast; walk-forward odds are weak for
+  every variant and the dashboard says so.
 - **Farm plans.** Category-driven concrete steps with three capital tiers
   ($100 / $500 / $5,000). Expected value uses a stated airdrop-pool scenario
   (4% of implied value across an estimated qualifying-wallet count), a
   points-tier allocation lens with a pro-rata bound beside it, gas by chain
   class, time at $15/h and capital at 4% APR — every assumption printed, with
-  a net-per-hour verdict per protocol.
+  a net-per-hour verdict per protocol, pool sensitivity at 2% / 4% / 8% and
+  the break-even pool share against leaving the capital idle.
 
 No protocol name is special-cased: one function scores every row from the
 snapshot's own figures, and the page recomputes each row from its printed
